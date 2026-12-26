@@ -1,6 +1,6 @@
 # Project Launcher
 
-Aplikasi desktop Windows untuk menemukan folder project (misalnya addon Minecraft Bedrock),
+Aplikasi desktop Windows untuk menemukan folder project,
 membukanya di Visual Studio Code, dan menjalankan perintah lewat terminal bawaan.
 
 ## Fitur
@@ -19,7 +19,7 @@ membukanya di Visual Studio Code, dan menjalankan perintah lewat terminal bawaan
 ## Menjalankan dari source
 ```
 git clone https://github.com/flaxencraft/Flaxen-Launcher.git
-cd Flaxen-Launcher
+cd Flaxen-Launcher-main
 py -m pip install -r requirements.txt
 py main.pyw
 ```
