@@ -18,8 +18,8 @@ membukanya di Visual Studio Code, dan menjalankan perintah lewat terminal bawaan
 
 ## Menjalankan dari source
 ```
-git clone <URL-repository>
-cd <folder-repository>
+git clone https://github.com/flaxencraft/Flaxen-Launcher.git
+cd Flaxen-Launcher
 py -m pip install -r requirements.txt
 py main.pyw
 ```
@@ -97,7 +97,7 @@ Jangan commit path pribadi, log, atau file konfigurasi.
 
 ## Acknowledgements
 
-Project Launcher is created and maintained by Flaxen IND.
+Project Launcher is created and maintained by Flaxen.
 
 AI tools, including Claude (Anthropic) and ChatGPT (OpenAI), were used to assist with code generation, debugging, and development.
 
