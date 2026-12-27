@@ -3,9 +3,8 @@ name: Build Windows EXE
 
 on:
   workflow_dispatch:
-  push:
-    tags:
-      - "v*"
+  release:
+    types: [published]
 
 permissions:
   contents: read
@@ -40,7 +39,7 @@ jobs:
           if-no-files-found: error
 
   release:
-    if: github.event_name == 'push' && github.ref_type == 'tag'
+    if: github.event_name == 'release'
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -57,12 +56,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ github.event.release.tag_name }}
         run: |
-          # Release mungkin sudah dibuat lewat situs GitHub: cukup tambahkan EXE-nya.
-          if gh release view "$TAG" > /dev/null 2>&1; then
-            gh release upload "$TAG" dist/FlaxenLauncher.exe --clobber
-          else
-            gh release create "$TAG" dist/FlaxenLauncher.exe --verify-tag \
-              --title "Flaxen Launcher $TAG" --generate-notes
-          fi
+          gh release upload "$TAG" dist/FlaxenLauncher.exe --clobber
