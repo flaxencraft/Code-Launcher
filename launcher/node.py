@@ -9,6 +9,8 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
+from .i18n import t
+
 DOWNLOAD_URL = "https://nodejs.org/en/download"
 VERSION = re.compile(r"^v\d+\.\d+\.\d+")
 
@@ -26,7 +28,7 @@ def _run(args, env=None) -> str:
                             stdin=subprocess.DEVNULL, errors="replace",
                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     if result.returncode:
-        raise OSError(result.stderr.strip()[:200] or f"kode {result.returncode}")
+        raise OSError(result.stderr.strip()[:200] or t("node.exit_code", code=result.returncode))
     return result.stdout.strip()
 
 
@@ -41,16 +43,16 @@ def probe(exe: str) -> tuple[str, str]:
     path = Path(exe)
     try:
         if not path.is_file():
-            return "", "File tidak ditemukan."
+            return "", t("node.file_missing")
         if path.name.lower() not in ("node.exe", "node"):
-            return "", "Pilih file bernama node.exe."
+            return "", t("node.wrong_name")
         info = path.stat()
         version = _version(str(path), (info.st_mtime_ns, info.st_size))
     except (OSError, subprocess.SubprocessError):
         logging.warning("Node.js gagal dijalankan: %s", exe, exc_info=True)
-        return "", "File tidak bisa dijalankan (rusak atau tidak cocok dengan komputer ini)."
+        return "", t("node.cannot_run")
     if not VERSION.match(version):
-        return "", "File ini bukan Node.js yang valid."
+        return "", t("node.invalid")
     return version, ""
 
 
@@ -86,13 +88,13 @@ def resolve(cfg: dict) -> Runtime:
     warning = ""
     if cfg["mode"] != "auto":
         mine = chosen(cfg)
-        version, why = probe(mine) if mine else ("", "Lokasi belum dipilih.")
+        version, why = probe(mine) if mine else ("", t("node.not_chosen"))
         if version:
-            label = "File pilihan Anda" if cfg["mode"] == "custom" else "Node.js portable"
+            label = t("node.source_custom" if cfg["mode"] == "custom" else "node.source_portable")
             return Runtime(mine, version, label)
-        warning = f"Node.js pilihan Anda tidak bisa dipakai. {why}"
-    candidates = [("PATH sistem", shutil.which("node"))]
-    candidates += [("Instalasi Windows", p) for p in standard_locations()]
+        warning = t("node.unusable", why=why)
+    candidates = [(t("node.source_path"), shutil.which("node"))]
+    candidates += [(t("node.source_windows"), p) for p in standard_locations()]
     for source, exe in candidates:
         if exe and Path(exe).is_file():
             version, _ = probe(exe)
@@ -128,37 +130,37 @@ def check(cfg: dict) -> list[tuple[str, bool, str]]:
     clear_cache()
     runtime, results = resolve(cfg), []
     if runtime.warning:
-        results.append(("Pilihan Anda", False, runtime.warning))
+        results.append((t("node.your_choice"), False, runtime.warning))
     if not runtime.exe:
-        results.append(("Node.js", False, "Belum ditemukan. Pasang Node.js atau pilih lokasinya."))
+        results.append(("Node.js", False, t("node.missing")))
         return results
     results.append(("Node.js", True, f"{runtime.version} ({runtime.source})"))
-    results.append(("Lokasi", True, runtime.exe))
+    results.append((t("node.location"), True, runtime.exe))
     folder = Path(runtime.exe).parent
     cli = next((p for p in (folder / "node_modules/npm/bin/npm-cli.js",
                             folder.parent / "lib/node_modules/npm/bin/npm-cli.js")
                 if p.is_file()), None)
-    ok, detail = False, "Tidak ditemukan di samping Node.js ini."
+    ok, detail = False, t("node.npm_missing")
     if cli:
         try:
             ok, detail = True, _run([runtime.exe, str(cli), "--version"], environment(cfg))
         except (OSError, subprocess.SubprocessError) as exc:
-            detail = f"Gagal dijalankan: {exc}"
+            detail = t("node.npm_failed", error=exc)
     results.append(("npm", ok, detail))
-    for label, key in (("Folder cache", "cache"), ("Folder paket global", "global")):
+    for label, key in ((t("node.cache_folder"), "cache"), (t("node.global_folder"), "global")):
         if cfg[key]:
             try:
                 prepare(cfg[key])
                 results.append((label, True, cfg[key]))
             except OSError:
-                results.append((label, False, f"Tidak bisa ditulisi: {cfg[key]}"))
+                results.append((label, False, t("node.not_writable", folder=cfg[key])))
     return results
 
 
 def prepare(folder: str) -> None:
     """Buat folder bila belum ada, lalu pastikan dapat ditulisi."""
     if not Path(folder).is_absolute():
-        raise OSError("Lokasi folder harus lengkap, mis. diawali huruf drive.")
+        raise OSError(t("node.need_absolute"))
     Path(folder).mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryFile(dir=folder):
         pass

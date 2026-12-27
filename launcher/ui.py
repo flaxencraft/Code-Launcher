@@ -1,4 +1,4 @@
-"""Antarmuka Project Launcher (CustomTkinter)."""
+"""Antarmuka Flaxen Launcher (CustomTkinter)."""
 import logging
 import threading
 from datetime import datetime
@@ -7,14 +7,15 @@ from tkinter import filedialog, messagebox
 
 import customtkinter as ctk
 
+from .config import DISPLAY_NAME
 from .errors import details, friendly
+from .i18n import first_line, t
 from .services import ProjectInfo, open_in_vscode, scan_project
 from .storage import RecentProjects
 
 BG, SIDEBAR, CARD, HOVER = "#191A1F", "#202127", "#262830", "#353844"
 ACCENT, ACCENT_HOVER = "#7C5CFC", "#6847E6"
 TEXT, MUTED, SUCCESS, DANGER = "#F3F4F6", "#9EA3B0", "#3DD68C", "#FF7070"
-MONTHS = "Jan Feb Mar Apr Mei Jun Jul Agu Sep Okt Nov Des".split()
 
 
 def font(size: int, bold: bool = False) -> tuple:
@@ -24,7 +25,8 @@ def font(size: int, bold: bool = False) -> tuple:
 def format_date(value: datetime | None) -> str:
     if not value:
         return "—"
-    return f"{value.day} {MONTHS[value.month - 1]} {value.year}, {value:%H:%M}"
+    return t("date.format", day=value.day, month=t(f"month.{value.month}"),
+             year=value.year, time=f"{value:%H:%M}")
 
 
 def shorten(text: str, limit: int, keep_end: bool = False) -> str:
@@ -37,7 +39,7 @@ class ProjectLauncher(ctk.CTk):
     def __init__(self):
         ctk.set_appearance_mode("dark")
         super().__init__(fg_color=BG)
-        self.title("Project Launcher")
+        self.title(DISPLAY_NAME)
         self.geometry("960x640")
         self.minsize(840, 600)
         self.recent = RecentProjects()
@@ -66,13 +68,13 @@ class ProjectLauncher(ctk.CTk):
         side.grid_propagate(False)
         side.grid_columnconfigure(0, weight=1)
         side.grid_rowconfigure(2, weight=1)
-        self._label(side, "Project Launcher", 20, True).grid(
+        self._label(side, DISPLAY_NAME, 20, True).grid(
             row=0, column=0, sticky="w", padx=20, pady=(24, 22))
-        self._label(side, "Recent Projects", 13, color=MUTED).grid(
+        self._label(side, t("history.title"), 13, color=MUTED).grid(
             row=1, column=0, sticky="w", padx=20, pady=(0, 6))
         self.recent_box = ctk.CTkFrame(side, fg_color="transparent")
         self.recent_box.grid(row=2, column=0, sticky="nsew", padx=12)
-        self._button(side, "Hapus riwayat", self.clear_recent).grid(
+        self._button(side, t("history.clear"), self.clear_recent).grid(
             row=3, column=0, sticky="ew", padx=16, pady=16)
 
     def _build_main(self):
@@ -80,46 +82,44 @@ class ProjectLauncher(ctk.CTk):
         main.grid(row=0, column=1, sticky="nsew", padx=28, pady=22)
         main.grid_columnconfigure((0, 1), weight=1, uniform="half")
 
-        self._label(main, "Buka project Anda", 27, True).grid(
+        self._label(main, t("main.title"), 27, True).grid(
             row=0, column=0, columnspan=2, sticky="w")
-        self._label(main, "Pilih folder, lalu buka di Visual Studio Code.",
+        self._label(main, t("main.subtitle"),
                     color=MUTED).grid(row=1, column=0, columnspan=2,
                                       sticky="w", pady=(0, 16))
 
         hero = ctk.CTkFrame(main, corner_radius=18, fg_color=CARD,
                             border_width=1, border_color=HOVER)
         hero.grid(row=2, column=0, columnspan=2, sticky="ew")
-        self._label(hero, "Project Name", 12, color=MUTED).pack(
+        self._label(hero, t("main.project_name"), 12, color=MUTED).pack(
             anchor="w", padx=22, pady=(16, 0))
-        self.name_label = self._label(hero, "Belum ada project", 23, True)
+        self.name_label = self._label(hero, t("main.no_project"), 23, True)
         self.name_label.pack(anchor="w", padx=22)
-        self._label(hero, "Project Path", 12, color=MUTED).pack(
+        self._label(hero, t("main.project_path"), 12, color=MUTED).pack(
             anchor="w", padx=22, pady=(8, 0))
         self.path_label = self._label(
-            hero, "Klik “Select Project Folder” untuk memulai.")
+            hero, t("main.start_hint"))
         self.path_label.pack(anchor="w", padx=22, pady=(0, 16))
         hero.bind("<Configure>", lambda e: self.path_label.configure(
             wraplength=max(200, int(hero._reverse_widget_scaling(e.width)) - 60)))
 
         self.stats = {}
-        titles = (("files", "Jumlah File"), ("folders", "Jumlah Folder"),
-                  ("access", "Status Akses"), ("modified", "Terakhir Diubah"))
-        for index, (key, title) in enumerate(titles):
+        for index, key in enumerate(("files", "folders", "access", "modified")):
             row, column = divmod(index, 2)
             card = ctk.CTkFrame(main, corner_radius=14, fg_color=CARD)
             card.grid(row=3 + row, column=column, sticky="ew", pady=(12, 0),
                       padx=(0, 6) if column == 0 else (6, 0))
-            self._label(card, title, 12, color=MUTED).pack(
+            self._label(card, t(f"stat.{key}"), 12, color=MUTED).pack(
                 anchor="w", padx=18, pady=(10, 0))
             self.stats[key] = self._label(card, "—", 18, True)
             self.stats[key].pack(anchor="w", padx=18, pady=(0, 10))
 
         self.select_button = self._button(
-            main, "Select Project Folder", self.select_folder)
+            main, t("main.select_folder"), self.select_folder)
         self.select_button.grid(row=5, column=0, sticky="ew",
                                 padx=(0, 6), pady=(18, 0))
         self.open_button = self._button(
-            main, "Open in VS Code", self.open_project, ACCENT, ACCENT_HOVER)
+            main, t("main.open_vscode"), self.open_project, ACCENT, ACCENT_HOVER)
         self.open_button.grid(row=5, column=1, sticky="ew",
                               padx=(6, 0), pady=(18, 0))
         self.open_button.configure(state="disabled")
@@ -130,7 +130,7 @@ class ProjectLauncher(ctk.CTk):
         self.progress.grid(row=6, column=0, columnspan=2,
                            sticky="ew", pady=(14, 0))
         self.progress.grid_remove()
-        self.status = self._label(main, "Siap.", 12, color=MUTED)
+        self.status = self._label(main, t("status.ready"), 12, color=MUTED)
         self.status.grid(row=7, column=0, columnspan=2, sticky="w", pady=(6, 0))
 
     # ---------- Aksi ----------
@@ -138,7 +138,7 @@ class ProjectLauncher(ctk.CTk):
         if self.is_busy:
             return
         chosen = filedialog.askdirectory(
-            parent=self, title="Pilih folder project", mustexist=True,
+            parent=self, title=t("main.pick_project"), mustexist=True,
             initialdir=self._initial_dir())
         if chosen:
             self.load_project(Path(chosen))
@@ -147,7 +147,7 @@ class ProjectLauncher(ctk.CTk):
         return None
 
     def load_project(self, path: Path):
-        self._run_task("Memindai folder…", lambda: scan_project(path),
+        self._run_task(t("status.scanning_folder"), lambda: scan_project(path),
                        self._show_project,
                        lambda error: self._scan_failed(path, error))
 
@@ -157,10 +157,10 @@ class ProjectLauncher(ctk.CTk):
             return
 
         def done(_):
-            self._set_status(f"{path.name or path} dibuka di VS Code.", SUCCESS)
+            self._set_status(t("status.opened", name=path.name or path), SUCCESS)
             self._update_recent(self.recent.add, str(path))
 
-        self._run_task("Membuka Visual Studio Code…",
+        self._run_task(t("status.opening"),
                        lambda: open_in_vscode(path, self._env()), done, self._fail)
 
     def _env(self) -> dict | None:
@@ -170,12 +170,11 @@ class ProjectLauncher(ctk.CTk):
         if self.is_busy:
             return
         if not self.recent.items:
-            self._set_status("Riwayat sudah kosong.")
+            self._set_status(t("history.empty"))
         elif messagebox.askyesno(
-                "Hapus riwayat",
-                "Hapus semua Recent Projects?\nFolder asli tidak ikut terhapus."):
+                t("history.clear"), t("history.confirm")):
             self._update_recent(self.recent.clear)
-            self._set_status("Riwayat dihapus.", SUCCESS)
+            self._set_status(t("history.cleared"), SUCCESS)
 
     # ---------- Tampilan dan proses latar ----------
     def _show_project(self, info: ProjectInfo):
@@ -186,22 +185,22 @@ class ProjectLauncher(ctk.CTk):
         self.stats["files"].configure(text=str(info.files) if ok else "—")
         self.stats["folders"].configure(text=str(info.folders) if ok else "—")
         self.stats["access"].configure(
-            text="Dapat diakses" if ok else "Tidak dapat diakses",
+            text=t("access.ok" if ok else "access.denied"),
             text_color=SUCCESS if ok else DANGER)
         self.stats["modified"].configure(text=format_date(info.modified))
         self.open_button.configure(state="normal" if ok else "disabled")
         self._refresh_recent()
         if ok:
-            self._set_status("Project siap dibuka.", SUCCESS)
+            self._set_status(t("status.project_ready"), SUCCESS)
         else:
             self._fail(PermissionError(
-                f"Folder tidak dapat diakses. Periksa izinnya:\n{info.path}"))
+                t("error.folder_access", path=info.path)))
 
     def _refresh_recent(self):
         for child in self.recent_box.winfo_children():
             child.destroy()
         if not self.recent.items:
-            self._label(self.recent_box, "Project yang dibuka muncul di sini.",
+            self._label(self.recent_box, t("empty.recent"),
                         12, color=MUTED).pack(anchor="w", padx=8)
         for item in self.recent.items:
             path = Path(item)
@@ -226,10 +225,10 @@ class ProjectLauncher(ctk.CTk):
 
     def _scan_failed(self, path: Path, error: Exception):
         if isinstance(error, FileNotFoundError) and str(path) in self.recent.items:
-            if messagebox.askyesno("Folder tidak ditemukan",
-                                   f"{path}\n\nHapus dari Recent Projects?"):
+            if messagebox.askyesno(t("missing.title"),
+                                   t("missing.forget_recent", path=path)):
                 self._update_recent(self.recent.remove, str(path))
-            self._set_status("Folder tidak ditemukan.", DANGER)
+            self._set_status(t("missing.status"), DANGER)
         else:
             self._fail(error)
 
@@ -237,12 +236,12 @@ class ProjectLauncher(ctk.CTk):
         from .dialogs import show_error  # impor di sini agar tidak melingkar
         logging.error("Operasi gagal", exc_info=error)
         message = friendly(error)
-        self._set_status(message.splitlines()[0], DANGER)
+        self._set_status(first_line(message), DANGER)
         try:
             show_error(self, message, details(error))
         except Exception:
             logging.exception("Dialog error gagal dibuka")
-            messagebox.showerror("Project Launcher", message)
+            messagebox.showerror(DISPLAY_NAME, message)
 
     def report_callback_exception(self, kind, value, trace):
         """Error dari tombol/event Tk: jangan hilang diam-diam."""

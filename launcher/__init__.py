@@ -1,1 +1,1 @@
-"""Paket Project Launcher."""
+"""Paket Flaxen Launcher."""

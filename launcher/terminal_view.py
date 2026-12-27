@@ -3,6 +3,7 @@ from pathlib import Path
 from tkinter import TclError, Text, font as tkfont, messagebox
 import customtkinter as ctk
 from . import node
+from .i18n import t
 from .terminal import PROMPT, SHELLS, Session
 from .ui import ACCENT, ACCENT_HOVER, CARD, DANGER, HOVER, MUTED, SUCCESS, TEXT
 
@@ -24,7 +25,7 @@ class TerminalPanel(ctk.CTkFrame):
 
         top = ctk.CTkFrame(self, fg_color="transparent")
         top.grid(row=0, column=0, columnspan=2, sticky="ew")
-        self._small(top, "← Kembali", self.back).pack(side="left")
+        self._small(top, t("terminal.back"), self.back).pack(side="left")
         self.shell = ctk.CTkSegmentedButton(top, values=list(SHELLS), selected_color=ACCENT,
                                             selected_hover_color=ACCENT_HOVER,
                                             command=lambda _: self.restart())
@@ -54,15 +55,15 @@ class TerminalPanel(ctk.CTkFrame):
 
         tools = ctk.CTkFrame(self, fg_color="transparent")
         tools.grid(row=4, column=0, columnspan=2, sticky="ew", pady=8)
-        actions = (("Clear", self.clear), ("Restart", self.restart), ("Stop", self.stop_process),
-                   ("Copy", self.copy), ("Paste", self.paste),
-                   ("Ke bawah", lambda: self.out.see("end")), ("Tutup sesi", self.close_session))
-        for column, (text, command) in enumerate(actions):
+        actions = (("clear", self.clear), ("restart", self.restart), ("stop", self.stop_process),
+                   ("copy", self.copy), ("paste", self.paste),
+                   ("bottom", lambda: self.out.see("end")), ("end", self.close_session))
+        for column, (key, command) in enumerate(actions):
             tools.grid_columnconfigure(column, weight=1, uniform="tool")
-            self._small(tools, text, command).grid(row=0, column=column, sticky="ew", padx=2)
+            self._small(tools, t(f"terminal.{key}"), command).grid(row=0, column=column, sticky="ew", padx=2)
 
         self.entry = ctk.CTkEntry(self, height=36, font=("Consolas", 13), fg_color=CARD,
-                                  border_color=HOVER, placeholder_text="Ketik command lalu Enter")
+                                  border_color=HOVER, placeholder_text=t("terminal.placeholder"))
         self.entry.grid(row=5, column=0, columnspan=2, sticky="ew")
         self.entry.bind("<Return>", self._submit)
         self.entry.bind("<Up>", lambda _: self._recall(-1))
@@ -81,14 +82,14 @@ class TerminalPanel(ctk.CTkFrame):
         self.project = self.app.shown
         cwd = self.project or Path.cwd()
         if not cwd.is_dir():
-            messagebox.showerror("Terminal", f"Project dihapus atau tidak dapat diakses:\n{cwd}")
+            messagebox.showerror(t("terminal.title"), t("terminal.project_missing", path=cwd))
             return
         self.update_idletasks()
         try:
             self.session = Session(self.shell.get(), cwd, node.environment(self.app.store.node),
                                    *self._size())
         except Exception as exc:
-            error = OSError("Terminal gagal dibuka. Coba shell lain (CMD/PowerShell).")
+            error = OSError(t("terminal.failed"))
             error.__cause__ = exc
             self.app._fail(error)
 
@@ -97,19 +98,18 @@ class TerminalPanel(ctk.CTkFrame):
             self.session.close()
             self.session = None
 
-    def confirm(self, action="Tindakan ini") -> bool:
+    def confirm(self, message_key: str) -> bool:
         return not (self.session and self.session.children()) or messagebox.askyesno(
-            "Proses masih berjalan", f"{action} akan menghentikan proses yang berjalan. Lanjutkan?",
-            default="no")
+            t("terminal.running_title"), t(message_key), default="no")
 
     def restart(self):
-        if self.confirm("Membuka sesi baru"):
+        if self.confirm("terminal.confirm_new"):
             self.start()
         elif self.session:
             self.shell.set(self.session.shell)
 
     def close_session(self):
-        if self.confirm("Menutup sesi"):
+        if self.confirm("terminal.confirm_end"):
             self.stop_session()
             self._wipe()
             self.back()
@@ -128,7 +128,7 @@ class TerminalPanel(ctk.CTkFrame):
 
         def verify():
             if (before & {p.pid for p in session.children()} and messagebox.askyesno(
-                    "Stop Process", "Proses belum berhenti. Paksa hentikan?")):
+                    t("terminal.stop_title"), t("terminal.stop_force"))):
                 session.kill_children()
 
         self.after(2000, verify)
@@ -269,23 +269,24 @@ class TerminalPanel(ctk.CTkFrame):
     def _status(self):
         session, shown = self.session, self.app.shown
         if not session:
-            self.state.configure(text="● Tidak ada sesi", text_color=MUTED)
+            self.state.configure(text=t("terminal.no_session"), text_color=MUTED)
         elif not session.alive():
-            self.state.configure(text="● Sesi berakhir", text_color=MUTED)
+            self.state.configure(text=t("terminal.ended"), text_color=MUTED)
         elif session.children():
-            self.state.configure(text="● Proses berjalan", text_color=WARN)
+            self.state.configure(text=t("terminal.busy"), text_color=WARN)
         else:
-            self.state.configure(text="● Siap", text_color=SUCCESS)
+            self.state.configure(text=t("terminal.ready"), text_color=SUCCESS)
         if session:
             line = "".join(t for t, _ in session.screen.runs(session.screen.cursor.y))
             found = PROMPT.match(line)
-            name = self.project.name if self.project else "belum ada project aktif"
-            gone = "" if Path(session.cwd).is_dir() else "  •  FOLDER AWAL TIDAK DAPAT DIAKSES"
+            name = self.project.name if self.project else t("terminal.no_project")
+            gone = "" if Path(session.cwd).is_dir() else t("terminal.folder_gone")
             self.info.configure(
-                text=f"Project: {name}  •  {session.shell}\n{found[1] if found else session.cwd}{gone}",
+                text=t("terminal.info", name=name, shell=session.shell,
+                       cwd=found[1] if found else session.cwd, warning=gone),
                 text_color=DANGER if gone else MUTED)
         if shown and shown != self.project:
-            self.switch.configure(text=f"Buka terminal baru di {shown.name}")
+            self.switch.configure(text=t("terminal.open_new", name=shown.name))
             self.switch.grid(row=2, column=0, columnspan=2, sticky="w", pady=(0, 6))
         else:
             self.switch.grid_remove()

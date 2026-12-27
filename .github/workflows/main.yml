@@ -3,6 +3,9 @@ name: Build Windows EXE
 
 on:
   workflow_dispatch:
+  push:
+    tags:
+      - "v*"
 
 permissions:
   contents: read
@@ -27,11 +30,39 @@ jobs:
           pip install pyinstaller
 
       - name: Build application
-        run: pyinstaller --noconfirm ProjectLauncher.spec
+        run: pyinstaller --noconfirm FlaxenLauncher.spec
 
       - name: Upload EXE
         uses: actions/upload-artifact@v4
         with:
-          name: Project-Launcher-Windows
+          name: Flaxen-Launcher-Windows
           path: dist/
           if-no-files-found: error
+
+  release:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download EXE
+        uses: actions/download-artifact@v4
+        with:
+          name: Flaxen-Launcher-Windows
+          path: dist
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          # Release mungkin sudah dibuat lewat situs GitHub: cukup tambahkan EXE-nya.
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" dist/FlaxenLauncher.exe --clobber
+          else
+            gh release create "$TAG" dist/FlaxenLauncher.exe --verify-tag \
+              --title "Flaxen Launcher $TAG" --generate-notes
+          fi

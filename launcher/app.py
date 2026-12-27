@@ -1,4 +1,4 @@
-"""Flaxen Project Launcher: menambahkan scanner di atas tampilan dasar (ui.py)."""
+"""Flaxen Launcher: menambahkan scanner di atas tampilan dasar (ui.py)."""
 import logging
 import sys
 import threading
@@ -8,12 +8,14 @@ from tkinter import filedialog, messagebox
 import customtkinter as ctk
 
 from . import node
-from .config import ScanConfig, data_dir, resource_dir
+from .config import DISPLAY_NAME, ScanConfig, data_dir, resource_dir
 from .errors import friendly
 from .folders import check_delete, create_folder, delete_folder
+from .i18n import join, retranslate, set_language, t
 from .scanner import is_inside, is_system_path, scan_locations
 from .services import scan_project
 from .onboarding import SetupWizard
+from .dialogs import InputDialog
 from .settings import SettingsDialog
 from .sidebar import Sidebar
 from .terminal_view import TerminalPanel
@@ -30,16 +32,16 @@ class FlaxenLauncher(ProjectLauncher):
         self.quiet_scan = False
         self.selection = 0
         self.terminal = None
+        set_language(self.store.language)  # sebelum widget dibuat
         super().__init__()
         self.protocol("WM_DELETE_WINDOW", self._on_close)
-        self.title("Flaxen Project Launcher")
         self._apply_icon()
         self.after(300, self._startup)
 
     # ---------- Startup dan pengaturan ----------
     def _startup(self):
         if self.store.warning:
-            messagebox.showwarning("Project Launcher", self.store.warning)
+            messagebox.showwarning(DISPLAY_NAME, self.store.warning)
         if not self.store.setup_done:
             self.open_wizard()
         elif self.store.scan_on_start and self.store.roots():
@@ -55,13 +57,14 @@ class FlaxenLauncher(ProjectLauncher):
         def done(runtime):
             problems = []
             if folder and not Path(folder).is_dir():
-                problems.append(f"Folder project default tidak tersedia: {folder}")
+                problems.append(t("startup.default_missing", folder=folder))
             if not runtime.exe:
-                problems.append("Node.js tidak ditemukan. Buka Pengaturan > Node.js.")
+                problems.append(t("startup.node_missing"))
             elif runtime.warning:
-                problems.append(f"{runtime.warning} Sementara memakai {runtime.source}.")
+                problems.append(t("startup.node_fallback", warning=runtime.warning,
+                                  source=runtime.source))
             if problems:
-                self._set_status("\n".join(problems), DANGER)
+                self._set_status(join("\n", problems), DANGER)
 
         self._background(lambda: node.resolve(cfg), done, self._fail)
 
@@ -71,7 +74,7 @@ class FlaxenLauncher(ProjectLauncher):
     def reset_settings(self):
         self.store.reset_settings()
         self._save_config()
-        self._set_status("Pengaturan dikembalikan ke awal.", SUCCESS)
+        self._set_status(t("status.settings_reset"), SUCCESS)
 
     def reset_all(self):
         try:
@@ -81,8 +84,15 @@ class FlaxenLauncher(ProjectLauncher):
             return
         self._update_recent(self.recent.clear)
         self._clear_selection()
-        self._save_config()
+        self.change_language(self.store.language)
         self.open_wizard()
+
+    def change_language(self, code: str):
+        """Simpan bahasa lalu terapkan ke jendela utama dan terminal."""
+        self.store.language = set_language(code)
+        self.sidebar.retranslate()
+        retranslate(self)
+        self._save_config()  # sekaligus membangun ulang daftar project
 
     def _apply_icon(self):
         base = resource_dir()
@@ -110,7 +120,7 @@ class FlaxenLauncher(ProjectLauncher):
 
     def _on_close(self):
         if self.terminal:
-            if not self.terminal.confirm("Menutup aplikasi"):
+            if not self.terminal.confirm("terminal.confirm_quit"):
                 return
             self.terminal.stop_session()
         self.destroy()
@@ -119,11 +129,11 @@ class FlaxenLauncher(ProjectLauncher):
     def create_project_folder(self):
         if self.is_busy:
             return
-        parent = filedialog.askdirectory(parent=self, title="Pilih folder induk", mustexist=True,
+        parent = filedialog.askdirectory(parent=self, title=t("create.pick_parent"), mustexist=True,
                                          initialdir=self._initial_dir())
         if not parent:
             return
-        name = ctk.CTkInputDialog(title="Create Project Folder", text="Nama folder baru:").get_input()
+        name = InputDialog(title=t("create.title"), text=t("create.prompt")).get_input()
         if name is None:
             return
         try:
@@ -135,10 +145,10 @@ class FlaxenLauncher(ProjectLauncher):
         self.store.projects.append({"path": str(path), "manual": True})
         self.store.hidden = [p for p in self.store.hidden if p != str(path)]
         self.sidebar.search.delete(0, "end")
-        self.sidebar.tabs.set("Discovered")
+        self.sidebar.select_tab("discovered")
         self._save_config()
         self.load_project(path)
-        messagebox.showinfo("Create Project Folder", f"Folder dibuat:\n{path}")
+        messagebox.showinfo(t("create.title"), t("create.done", path=path))
 
     def delete_project_folder(self):
         path = self.shown
@@ -146,7 +156,7 @@ class FlaxenLauncher(ProjectLauncher):
             return
         session = self.terminal and self.terminal.session
         if session and session.alive() and is_inside(session.cwd, str(path)):
-            messagebox.showwarning("Delete Project Folder", "Tutup dulu sesi terminal di folder ini.")
+            messagebox.showwarning(t("delete.title"), t("delete.close_terminal"))
             return
         protected = [i["path"] for i in self.store.locations] + [
             self.store.project_dir, str(data_dir()), *node.protected_dirs(self.store.node)]
@@ -156,9 +166,8 @@ class FlaxenLauncher(ProjectLauncher):
             self._fail(exc)
             return
         if not messagebox.askyesno(
-                "Hapus folder PERMANEN",
-                f"Nama: {path.name}\nLokasi: {path}\n\nFolder dan SELURUH isinya akan dihapus "
-                "permanen (tidak masuk Recycle Bin). Lanjutkan?", icon="warning", default="no"):
+                t("delete.confirm_title"), t("delete.confirm", name=path.name, path=path),
+                icon="warning", default="no"):
             return
 
         def done(_):
@@ -170,17 +179,17 @@ class FlaxenLauncher(ProjectLauncher):
                 self._update_recent(self.recent.remove, item)
             self._clear_selection()
             self._save_config()
-            self._set_status("Folder dihapus.", SUCCESS)
-            messagebox.showinfo("Delete Project Folder", f"Folder dihapus:\n{path}")
+            self._set_status(t("delete.status"), SUCCESS)
+            messagebox.showinfo(t("delete.title"), t("delete.done", path=path))
 
-        self._run_task("Menghapus folder…", lambda: delete_folder(path, protected), done, self._fail)
+        self._run_task(t("delete.progress"), lambda: delete_folder(path, protected), done, self._fail)
 
     def _clear_selection(self):
         self.selection += 1
         self.shown = self.project = None
-        self.name_label.configure(text="Belum ada project")
+        self.name_label.configure(text=t("main.no_project"))
         self.path_label.configure(text="—")
-        self.type_label.configure(text="Project Type: —")
+        self.type_label.configure(text=t("project.type", kind="—"))
         for label in self.stats.values():
             label.configure(text="—", text_color=TEXT)
         self.open_button.configure(state="disabled")
@@ -197,14 +206,14 @@ class FlaxenLauncher(ProjectLauncher):
     def _build_main(self):
         super()._build_main()
         main = self.main_frame = self.status.master
-        ctk.CTkButton(main, text="Terminal", width=100, height=30, corner_radius=9, fg_color=HOVER,
+        ctk.CTkButton(main, text=t("terminal.title"), width=100, height=30, corner_radius=9, fg_color=HOVER,
                       hover_color=ACCENT_HOVER, command=self.open_terminal
                       ).grid(row=0, column=1, sticky="e")
         self.progress.grid_configure(row=7)
         self.progress.grid_remove()
         self.status.grid_configure(row=8)
-        self.create_button = self._button(main, "Create Project Folder", self.create_project_folder)
-        self.delete_button = self._button(main, "Delete Project Folder", self.delete_project_folder,
+        self.create_button = self._button(main, t("create.title"), self.create_project_folder)
+        self.delete_button = self._button(main, t("delete.title"), self.delete_project_folder,
                                           hover="#A63D47")
         for column, button in enumerate((self.create_button, self.delete_button)):
             button.configure(height=34, font=("Segoe UI", 12, "bold"))
@@ -213,25 +222,25 @@ class FlaxenLauncher(ProjectLauncher):
         self.delete_button.configure(state="disabled")
         self.status.configure(wraplength=600)
         hero = self.name_label.master
-        self.type_label = self._label(hero, "Project Type: —", color=MUTED)
+        self.type_label = self._label(hero, t("project.type", kind="—"), color=MUTED)
         self.type_label.pack(anchor="w", padx=22, after=self.name_label)
         self.favorite_button = ctk.CTkButton(
-            hero, text="☆ Favorit", width=96, height=30, corner_radius=9,
+            hero, text=t("favorite.off"), width=96, height=30, corner_radius=9,
             fg_color=HOVER, hover_color=ACCENT_HOVER, command=self.toggle_favorite)
         self.favorite_button.configure(height=26)
         self.favorite_button.place(relx=1, x=-14, y=10, anchor="ne")
         ctk.CTkButton(
-            hero, text="Hapus dari daftar", width=130, height=26, corner_radius=9,
+            hero, text=t("list.remove"), width=130, height=26, corner_radius=9,
             fg_color=HOVER, hover_color="#A63D47", command=self.remove_project,
         ).place(relx=1, x=-118, y=10, anchor="ne")
 
     # ---------- Daftar dan pilihan ----------
     def _refresh_recent(self):
         """Dipakai juga oleh kelas dasar: menyegarkan daftar di sidebar."""
-        tab = self.sidebar.tabs.get()
-        if tab == "Recent":
+        tab = self.sidebar.selected_tab()
+        if tab == "recent":
             paths = self.recent.items
-        elif tab == "Favorites":
+        elif tab == "favorites":
             paths = self.store.favorites
         else:
             paths = [p["path"] for p in self.store.visible_projects()]
@@ -240,7 +249,7 @@ class FlaxenLauncher(ProjectLauncher):
         self.sidebar.render(tab, paths, str(self.shown))
         self._update_folder_buttons()
         favorite = str(self.shown) in self.store.favorites
-        self.favorite_button.configure(text="★ Favorit" if favorite else "☆ Favorit")
+        self.favorite_button.configure(text=t("favorite.on" if favorite else "favorite.off"))
 
     def load_project(self, path: Path):
         self.selection += 1
@@ -249,7 +258,7 @@ class FlaxenLauncher(ProjectLauncher):
         self.open_button.configure(state="disabled")
         self.name_label.configure(text=path.name or str(path))
         self.path_label.configure(text=str(path))
-        self.type_label.configure(text="Project Type: Folder")
+        self.type_label.configure(text=t("project.type", kind=t("project.folder")))
         for label in self.stats.values():
             label.configure(text="…", text_color=TEXT)
         self._refresh_recent()
@@ -270,7 +279,7 @@ class FlaxenLauncher(ProjectLauncher):
 
     def toggle_favorite(self):
         if not self.shown:
-            self._set_status("Pilih project terlebih dahulu.")
+            self._set_status(t("list.select_first"))
             return
         key, favorites = str(self.shown), self.store.favorites
         favorites.remove(key) if key in favorites else favorites.append(key)
@@ -279,25 +288,22 @@ class FlaxenLauncher(ProjectLauncher):
     def remove_project(self):
         path = self.shown
         if not path:
-            self._set_status("Pilih project terlebih dahulu.")
+            self._set_status(t("list.select_first"))
         elif messagebox.askyesno(
-                "Hapus dari daftar",
-                f"{path}\n\nHapus dari daftar? Folder asli tidak akan dihapus."):
+                t("list.remove"), t("list.remove_confirm", path=path)):
             self.store.hide(str(path))
             self._save_config()
             self._update_recent(self.recent.remove, str(path))
-            self._set_status("Dihapus dari daftar. Folder asli tetap ada.", SUCCESS)
+            self._set_status(t("list.removed"), SUCCESS)
 
     def _scan_failed(self, path: Path, error: Exception):
         if not isinstance(error, FileNotFoundError):
             self._fail(error)
             return
-        self.stats["access"].configure(text="Tidak tersedia", text_color=DANGER)
-        self._set_status("Folder tidak ditemukan.", DANGER)
+        self.stats["access"].configure(text=t("access.unavailable"), text_color=DANGER)
+        self._set_status(t("missing.status"), DANGER)
         if messagebox.askyesno(
-                "Folder tidak ditemukan",
-                f"{path}\n\nHapus dari daftar project?\n"
-                "Pilih No jika drive sedang tidak terpasang."):
+                t("missing.title"), t("missing.forget", path=path)):
             self.store.forget(str(path))
             self._save_config()
             self._update_recent(self.recent.remove, str(path))
@@ -316,16 +322,15 @@ class FlaxenLauncher(ProjectLauncher):
         path = Path(chosen)
         if is_system_path(str(path)):
             messagebox.showwarning(
-                "Lokasi ditolak", "Folder sistem tidak dipindai.", parent=parent)
+                t("location.rejected_title"), t("location.system"), parent=parent)
             return None
         if path.parent == path and not messagebox.askyesno(
-                "Pindai seluruh drive?",
-                f"{path} adalah seluruh drive dan bisa lama. Tambahkan?", parent=parent):
+                t("location.drive_title"), t("location.drive", path=path), parent=parent):
             return None
         return str(path)
 
     def add_location(self, parent=None):
-        path = self.pick_location(parent or self, "Pilih lokasi scan")
+        path = self.pick_location(parent or self, t("location.pick"))
         if path:
             self.store.add_location(path)
             self._save_config()
@@ -336,7 +341,7 @@ class FlaxenLauncher(ProjectLauncher):
         self.store.project_dir = path
         self._save_config()
 
-    def open_settings(self, tab="Umum"):
+    def open_settings(self, tab="general"):
         SettingsDialog(self, tab)
 
     def scan_projects(self):
@@ -345,13 +350,11 @@ class FlaxenLauncher(ProjectLauncher):
             return
         roots, depth = self.store.roots(), self.store.depth
         if not roots:
-            messagebox.showinfo(
-                "Scan Projects",
-                "Tambahkan atau aktifkan lokasi lewat Add Scan Location.")
+            messagebox.showinfo(t("scan.title"), t("scan.no_location"))
             return
         self.scanning = True
         progress = {"folders": 0, "projects": 0}
-        self.sidebar.scan_button.configure(state="disabled", text="Memindai…")
+        self.sidebar.scan_button.configure(state="disabled", text=t("scan.busy"))
         self._update_progress()
         self._background(lambda: scan_locations(roots, depth, progress),
                          self._scan_done, self._scan_error)
@@ -359,13 +362,13 @@ class FlaxenLauncher(ProjectLauncher):
 
     def _tick(self, progress):
         if self.scanning:
-            self._set_status(f"Memindai… {progress['folders']} folder diperiksa, "
-                             f"{progress['projects']} project ditemukan")
+            self._set_status(t("scan.progress", folders=progress["folders"],
+                               projects=progress["projects"]))
             self.after(200, self._tick, progress)
 
     def _scan_ended(self):
         self.scanning = False
-        self.sidebar.scan_button.configure(state="normal", text="Scan Projects")
+        self.sidebar.scan_button.configure(state="normal", text=t("scan.title"))
         self._update_progress()
 
     def _scan_error(self, error):
@@ -378,23 +381,23 @@ class FlaxenLauncher(ProjectLauncher):
         self._scan_ended()
         self.store.merge_scan(found, missing)
         self.sidebar.search.delete(0, "end")
-        self.sidebar.tabs.set("Discovered")
+        self.sidebar.select_tab("discovered")
         self._save_config()
         if self.rescan_pending:
             self.rescan_pending = False
             self.scan_projects()
             return
-        message = f"Scan selesai: {len(found)} project ditemukan."
-        self._set_status(message, SUCCESS)
+        parts = [t("scan.done", count=len(found))]
+        self._set_status(parts[0], SUCCESS)
         if missing:
-            message += "\n\nLokasi tidak tersedia:\n" + "\n".join(missing)
+            parts.append(t("scan.missing", locations="\n".join(missing)))
         if self.quiet_scan:  # scan saat startup tidak memunculkan dialog
             self.quiet_scan = False
             if missing:
-                self._set_status(message.replace("\n\n", " "), DANGER)
+                self._set_status(join(" ", parts), DANGER)
             self.check_environment()
             return
-        messagebox.showinfo("Scan Projects", message)
+        messagebox.showinfo(t("scan.title"), join("\n\n", parts))
 
     # ---------- Bantuan ----------
     def _save_config(self):
@@ -403,7 +406,7 @@ class FlaxenLauncher(ProjectLauncher):
         except OSError as exc:
             logging.error("Pengaturan gagal disimpan", exc_info=exc)
             messagebox.showwarning(
-                "Project Launcher", f"Pengaturan tidak dapat disimpan.\n\n{friendly(exc)}")
+                DISPLAY_NAME, t("settings.save_failed", reason=friendly(exc)))
         self._refresh_recent()
 
     def _set_busy(self, busy: bool):

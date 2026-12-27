@@ -6,9 +6,11 @@ import os
 import sys
 from pathlib import Path
 
+from .i18n import DEFAULT_LANGUAGE, join, normalize, t
 from .scanner import is_inside
 
-APP_NAME = "ProjectLauncher"
+APP_NAME = "ProjectLauncher"  # nama folder data; jangan diubah agar data lama tetap terbaca
+DISPLAY_NAME = "Flaxen Launcher"  # nama yang dilihat pengguna
 ICON = "assets/app.ico"
 NODE_MODES = ("auto", "custom", "portable")
 # Default sengaja kosong: tidak boleh bergantung pada komputer siapa pun.
@@ -43,6 +45,17 @@ def legacy_file(name: str) -> Path | None:
 def resource_dir() -> Path:
     """Folder asset, baik dari source maupun executable PyInstaller."""
     return Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent))
+
+
+def saved_language() -> str:
+    """Bahasa tersimpan tanpa efek samping; dipakai saat aplikasi gagal dibuka."""
+    file = data_dir() / "config.json"
+    if not file.exists():
+        file = legacy_file("config.json") or file
+    try:
+        return normalize(json.loads(file.read_text(encoding="utf-8")).get("language"))
+    except (OSError, ValueError, AttributeError):
+        return DEFAULT_LANGUAGE
 
 
 def _strings(value) -> list[str]:
@@ -91,13 +104,12 @@ class ScanConfig:
             return data
         except (OSError, ValueError) as exc:
             logging.warning("Konfigurasi tidak terbaca: %s", source, exc_info=exc)
-            self.warning = ("File pengaturan rusak atau tidak bisa dibaca, "
-                            "jadi pengaturan awal dipakai.")
+            self.warning = t("config.damaged")
             backup = self.file.with_suffix(".bak")
             try:
                 backup.parent.mkdir(parents=True, exist_ok=True)
                 backup.write_bytes(source.read_bytes())
-                self.warning += f"\n\nSalinan file lama:\n{backup}"
+                self.warning = join("\n\n", [self.warning, t("config.backup", path=backup)])
             except OSError:
                 logging.warning("Cadangan gagal dibuat", exc_info=True)
             return {}
@@ -111,6 +123,7 @@ class ScanConfig:
         self.favorites = _strings(data.get("favorites"))
         self.hidden = _strings(data.get("hidden"))
         self.node = _node(data.get("node"))
+        self.language = normalize(data.get("language"))
         icon, folder = data.get("icon"), data.get("project_dir")
         self.icon = icon if isinstance(icon, str) else ICON
         self.project_dir = folder if isinstance(folder, str) else ""
@@ -126,7 +139,7 @@ class ScanConfig:
     def save(self) -> None:
         self.file.parent.mkdir(parents=True, exist_ok=True)
         keys = ("node", "icon", "locations", "projects", "favorites", "depth", "hidden",
-                "project_dir", "scan_on_start", "setup_done")
+                "project_dir", "scan_on_start", "setup_done", "language")
         data = {**self.extra, **{k: getattr(self, k) for k in keys}, "version": 3}
         temp = self.file.with_suffix(".tmp")
         temp.write_text(json.dumps(data, indent=2), encoding="utf-8")

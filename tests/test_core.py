@@ -13,7 +13,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from launcher import config, errors, folders, node, scanner, storage  # noqa: E402
+from launcher import config, errors, folders, i18n, node, scanner, storage  # noqa: E402
 
 logging.disable(logging.CRITICAL)  # error di test memang disengaja
 REAL_NODE = shutil.which("node")
@@ -30,6 +30,7 @@ class Base(unittest.TestCase):
             patcher.start()
             self.addCleanup(patcher.stop)
         node.clear_cache()
+        i18n.set_language("en")
 
     def fake_node(self, text, folder="fake node"):
         """Script yang berpura-pura menjadi node (hanya POSIX)."""
@@ -126,7 +127,7 @@ class NodeTest(Base):
     @unittest.skipUnless(REAL_NODE, "Node.js tidak terpasang")
     def test_found_on_path(self):
         runtime = node.resolve(self.cfg())
-        self.assertEqual(runtime.source, "PATH sistem")
+        self.assertEqual(runtime.source, i18n.t("node.source_path"))
         self.assertRegex(runtime.version, node.VERSION)
 
     def test_not_found(self):
@@ -152,7 +153,7 @@ class NodeTest(Base):
         os.environ["PATH"] = str(good.parent)
         runtime = node.resolve(self.cfg(mode="custom", exe=str(bad)))
         self.assertEqual(runtime.exe, str(good))
-        self.assertIn("tidak bisa dipakai", runtime.warning)
+        self.assertIn("can't be used", runtime.warning)
 
     def test_file_that_cannot_run(self):
         junk = self.tmp / "node.exe"
@@ -180,7 +181,7 @@ class ProjectTest(Base):
         self.assertNotIn("KeyError", errors.friendly(KeyError("x")))
 
     def test_no_drive_letter_paths_in_source(self):
-        files = [*ROOT.glob("launcher/*.py"), ROOT / "main.pyw", ROOT / "ProjectLauncher.spec"]
+        files = [*ROOT.glob("launcher/*.py"), ROOT / "main.pyw", ROOT / "FlaxenLauncher.spec"]
         pattern = re.compile(r"""["'][A-Za-z]:\\""")
         self.assertEqual([f.name for f in files
                           if pattern.search(f.read_text(encoding="utf-8"))], [])

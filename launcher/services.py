@@ -7,6 +7,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
+from .i18n import t
+
 
 @dataclass
 class ProjectInfo:
@@ -24,7 +26,7 @@ class VSCodeError(Exception):
 def scan_project(path: Path) -> ProjectInfo:
     """Hitung isi direktori utama (tidak rekursif)."""
     if not path.is_dir():
-        raise FileNotFoundError(f"Folder tidak ditemukan:\n{path}")
+        raise FileNotFoundError(t("error.folder_missing", path=path))
     files = folders = 0
     try:
         newest = path.stat().st_mtime
@@ -61,13 +63,9 @@ def find_vscode() -> str | None:
 def open_in_vscode(folder: Path, env: dict | None = None) -> None:
     code = find_vscode()
     if not code:
-        raise VSCodeError(
-            "Command 'code' tidak ditemukan.\n\n"
-            "Pasang Visual Studio Code dan aktifkan opsi 'Add to PATH', "
-            "lalu buka ulang Project Launcher."
-        )
+        raise VSCodeError(t("vscode.no_command"))
     if not folder.is_dir():
-        raise VSCodeError(f"Folder project sudah tidak ada:\n{folder}")
+        raise VSCodeError(t("vscode.folder_gone", path=folder))
 
     target = str(folder)
     if os.name == "nt":
@@ -91,12 +89,8 @@ def open_in_vscode(folder: Path, env: dict | None = None) -> None:
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
         except (OSError, subprocess.TimeoutExpired) as exc:
-            raise VSCodeError(
-                "Gagal menjalankan VS Code. Coba buka VS Code secara manual, "
-                "lalu ulangi dari Project Launcher.") from exc
+            raise VSCodeError(t("vscode.run_failed")) from exc
         if result.returncode != 0:
             log.seek(0)
             detail = log.read().decode(errors="replace").strip()[:500]
-            raise VSCodeError(
-                f"VS Code gagal dibuka (kode {result.returncode}).\n{detail}"
-            )
+            raise VSCodeError(t("vscode.exit_code", code=result.returncode, detail=detail))
