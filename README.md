@@ -2,7 +2,7 @@
 
 [Bahasa Indonesia](README_ID.md)
 
-A Windows desktop app for finding project folders (for example, Minecraft Bedrock add-ons), opening them in Visual Studio Code, and running commands in a built-in terminal.
+A Windows desktop app for finding project folders, opening them in Visual Studio Code, and running commands in a built-in terminal.
 
 The interface is available in **English** (default) and **Indonesian**.
 
@@ -31,8 +31,8 @@ Open **Settings > General > Language** and choose **English** or **Bahasa Indone
 ## Installation
 
 ```
-git clone <repository-URL>
-cd <repository-folder>
+git clone [<repository-URL>](https://github.com/flaxencraft/Flaxen-Launcher.git)
+cd Flaxen-Launcher-main
 py -m pip install -r requirements.txt
 ```
 
