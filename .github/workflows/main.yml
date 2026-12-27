@@ -58,4 +58,5 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.event.release.tag_name }}
         run: |
-          gh release upload "$TAG" dist/FlaxenLauncher.exe --clobber
+          mv dist/FlaxenLauncher.exe "dist/FlaxenLauncher-${TAG}-Windows-x64.exe"
+          gh release upload "$TAG" "dist/FlaxenLauncher-${TAG}-Windows-x64.exe" --clobber
