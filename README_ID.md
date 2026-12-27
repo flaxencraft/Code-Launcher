@@ -33,8 +33,8 @@ Panduan di bawah memakai label bahasa Indonesia.
 ## Instalasi
 
 ```
-git clone <URL-repository>
-cd <folder-repository>
+git clone https://github.com/flaxencraft/Flaxen-Launcher.git
+cd FLaxen-Launcher-main
 py -m pip install -r requirements.txt
 ```
 
