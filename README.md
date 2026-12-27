@@ -31,7 +31,7 @@ Open **Settings > General > Language** and choose **English** or **Bahasa Indone
 ## Installation
 
 ```
-git clone [<repository-URL>](https://github.com/flaxencraft/Flaxen-Launcher.git)
+git clone https://github.com/flaxencraft/Flaxen-Launcher.git
 cd Flaxen-Launcher-main
 py -m pip install -r requirements.txt
 ```
