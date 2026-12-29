@@ -1,0 +1,122 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Flaxen.Core.ViewModels;assembly=Flaxen.Core"
+             xmlns:l="clr-namespace:Flaxen.Core.Localization;assembly=Flaxen.Core"
+             xmlns:v="clr-namespace:Flaxen.App.Views"
+             xmlns:c="clr-namespace:Flaxen.App.Controls"
+             x:Class="Flaxen.App.Views.ProjectsView" x:DataType="vm:ProjectsViewModel">
+  <StackPanel Classes="page">
+    <StackPanel Classes="header">
+      <TextBlock Classes="title" Text="{Binding Title}" />
+      <TextBlock Classes="secondary" Text="{x:Static l:Strings.ProjectsSubtitle}" />
+    </StackPanel>
+
+    <WrapPanel ItemSpacing="8" LineSpacing="8">
+      <Button Classes="accent" Content="{x:Static l:Strings.NewProject}" Command="{Binding NewProjectCommand}" />
+      <Button Content="{x:Static l:Strings.AddExisting}" Command="{Binding AddProjectCommand}" />
+      <Button Content="{x:Static l:Strings.AddLocation}" Command="{Binding AddLocationCommand}" />
+      <Button Content="{Binding LocationsButton}" Command="{Binding ToggleLocationsCommand}" />
+      <Button Content="{x:Static l:Strings.Refresh}" Command="{Binding RefreshCommand}" />
+    </WrapPanel>
+
+    <Border Classes="card" IsVisible="{Binding IsCreating}">
+      <StackPanel Spacing="8">
+        <TextBlock Classes="section" Text="{x:Static l:Strings.NewProject}" />
+        <TextBlock Classes="secondary" Text="{x:Static l:Strings.ProjectName}" />
+        <TextBox Text="{Binding NewName}">
+          <TextBox.KeyBindings>
+            <KeyBinding Gesture="Enter" Command="{Binding CreateCommand}" />
+          </TextBox.KeyBindings>
+        </TextBox>
+        <TextBlock Classes="secondary" Text="{x:Static l:Strings.ParentFolder}" />
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+          <TextBox IsReadOnly="True" Text="{Binding NewParent, Mode=OneWay}" PlaceholderText="{x:Static l:Strings.NoParent}" />
+          <Button Grid.Column="1" Content="{x:Static l:Strings.Browse}" Command="{Binding BrowseParentCommand}" />
+        </Grid>
+        <TextBlock Classes="error" Text="{Binding CreateError}" IsVisible="{Binding HasCreateError}" />
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button Classes="accent" Content="{x:Static l:Strings.Create}" Command="{Binding CreateCommand}" />
+          <Button Content="{x:Static l:Strings.Cancel}" Command="{Binding CancelCreateCommand}" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <Border Classes="card" IsVisible="{Binding ShowLocations}">
+      <StackPanel Spacing="8">
+        <TextBlock Classes="section" Text="{x:Static l:Strings.LocationsTitle}" />
+        <TextBlock Classes="secondary" Text="{x:Static l:Strings.LocationsHint}" />
+        <TextBlock Classes="secondary" Text="{x:Static l:Strings.NoLocations}" IsVisible="{Binding HasNoLocations}" />
+        <ItemsControl ItemsSource="{Binding Locations}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:LocationItemViewModel">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,4">
+                <TextBlock Text="{Binding Path}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Path}" />
+                <Button Grid.Column="1" Content="{x:Static l:Strings.Remove}" Command="{Binding RemoveCommand}" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Button Content="{Binding RestoreText}" Command="{Binding RestoreHiddenCommand}" IsVisible="{Binding HasHidden}" />
+      </StackPanel>
+    </Border>
+
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+      <TextBox Text="{Binding Search}" PlaceholderText="{x:Static l:Strings.SearchProjects}" />
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+        <Button Classes="segment" Classes.accent="{Binding IsCardView}" Content="{x:Static l:Strings.CardView}" Command="{Binding ShowCardsCommand}" />
+        <Button Classes="segment" Classes.accent="{Binding IsListView}" Content="{x:Static l:Strings.ListView}" Command="{Binding ShowListCommand}" />
+      </StackPanel>
+    </Grid>
+
+    <TextBlock Classes="error" Text="{Binding ScanErrors}" IsVisible="{Binding HasScanErrors}" />
+    <StackPanel Spacing="4" IsVisible="{Binding IsLoading}">
+      <ProgressBar IsIndeterminate="True" />
+      <TextBlock Classes="secondary" Text="{x:Static l:Strings.Scanning}" />
+    </StackPanel>
+    <Border Classes="card" IsVisible="{Binding IsEmpty}">
+      <TextBlock Classes="secondary" Text="{Binding EmptyMessage}" HorizontalAlignment="Center" TextAlignment="Center" />
+    </Border>
+
+    <ItemsControl ItemsSource="{Binding Items}" IsVisible="{Binding IsCardView}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <c:CardGrid />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:ProjectItemViewModel">
+          <Border Classes="card project">
+            <DockPanel>
+              <v:ProjectActions DockPanel.Dock="Bottom" Margin="0,16,0,0" />
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                <Border Classes="tile"><PathIcon Data="M3,5 H10 L12,7 H21 V19 H3 Z" /></Border>
+                <StackPanel Grid.Column="1" Spacing="2" ToolTip.Tip="{Binding Path}">
+                  <TextBlock Classes="section" Text="{Binding Name}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Classes="secondary" FontSize="12" Text="{Binding Path}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Classes="error" FontSize="12" Text="{x:Static l:Strings.FolderNotFound}" IsVisible="{Binding IsMissing}" />
+                </StackPanel>
+              </Grid>
+            </DockPanel>
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <ItemsControl ItemsSource="{Binding Items}" IsVisible="{Binding IsListView}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:ProjectItemViewModel">
+          <Border Classes="card project row" Margin="0,0,0,8">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+              <Border Classes="tile"><PathIcon Data="M3,5 H10 L12,7 H21 V19 H3 Z" /></Border>
+              <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center" ToolTip.Tip="{Binding Path}">
+                <TextBlock Classes="section" Text="{Binding Name}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                <TextBlock Classes="secondary" FontSize="12" Text="{Binding Path}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                <TextBlock Classes="error" FontSize="12" Text="{x:Static l:Strings.FolderNotFound}" IsVisible="{Binding IsMissing}" />
+              </StackPanel>
+              <v:ProjectActions Grid.Column="2" VerticalAlignment="Center" />
+            </Grid>
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+  </StackPanel>
+</UserControl>

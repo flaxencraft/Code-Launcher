@@ -1,0 +1,22 @@
+<Application xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Flaxen.Core.ViewModels;assembly=Flaxen.Core"
+             xmlns:v="clr-namespace:Flaxen.App.Views"
+             x:Class="Flaxen.App.App" Name="Flaxen Launcher">
+  <Application.DataTemplates>
+    <DataTemplate DataType="vm:ProjectsViewModel"><v:ProjectsView /></DataTemplate>
+    <DataTemplate DataType="vm:HomeViewModel"><v:HomeView /></DataTemplate>
+    <DataTemplate DataType="vm:SettingsViewModel"><v:SettingsView /></DataTemplate>
+  </Application.DataTemplates>
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://FlaxenLauncher/Styles/Palette.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
+  <Application.Styles>
+    <FluentTheme />
+    <StyleInclude Source="avares://FlaxenLauncher/Styles/Controls.axaml" />
+    <StyleInclude Source="avares://FlaxenLauncher/Styles/Theme.axaml" />
+  </Application.Styles>
+</Application>

@@ -1,0 +1,54 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Flaxen.Core.ViewModels;assembly=Flaxen.Core"
+             xmlns:s="clr-namespace:Flaxen.Core.Terminal;assembly=Flaxen.Core"
+             xmlns:l="clr-namespace:Flaxen.Core.Localization;assembly=Flaxen.Core"
+             x:Class="Flaxen.App.Views.TerminalPage" x:DataType="vm:TerminalViewModel">
+  <Grid RowDefinitions="Auto,Auto,Auto,Auto,*" RowSpacing="8" Margin="16">
+    <TextBlock x:Name="Heading" Classes="title" Text="{Binding Title}" />
+
+    <WrapPanel Grid.Row="1" ItemSpacing="8" LineSpacing="8">
+      <ComboBox Width="160" ItemsSource="{Binding Shells}" SelectedItem="{Binding SelectedShell}"
+                ToolTip.Tip="{x:Static l:Strings.Shell}" />
+      <TextBox Width="200" IsReadOnly="True" Text="{Binding WorkingDirectory, Mode=OneWay}"
+               ToolTip.Tip="{Binding WorkingDirectory}" />
+      <Button Content="{x:Static l:Strings.Browse}" Command="{Binding BrowseCommand}" />
+      <Button Classes="accent" Content="{x:Static l:Strings.NewSession}" Command="{Binding NewSessionCommand}" />
+    </WrapPanel>
+
+    <ListBox Grid.Row="2" Classes="sessions" ItemsSource="{Binding Sessions}" SelectedItem="{Binding Selected}">
+      <ListBox.ItemsPanel>
+        <ItemsPanelTemplate>
+          <StackPanel Orientation="Horizontal" />
+        </ItemsPanelTemplate>
+      </ListBox.ItemsPanel>
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="s:TerminalSession">
+          <StackPanel Spacing="2" ToolTip.Tip="{Binding WorkingDirectory}">
+            <TextBlock Text="{Binding Name}" />
+            <TextBlock Classes="secondary" FontSize="11" Text="{Binding Status}" TextWrapping="NoWrap" />
+          </StackPanel>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+
+    <StackPanel Grid.Row="3" Spacing="6" IsVisible="{Binding HasSelection}">
+      <WrapPanel ItemSpacing="8" LineSpacing="8">
+        <Button Content="{x:Static l:Strings.Interrupt}" Command="{Binding InterruptCommand}" IsEnabled="{Binding IsRunning}" />
+        <Button Content="{x:Static l:Strings.Clear}" Command="{Binding ClearCommand}" />
+        <Button Content="{x:Static l:Strings.EndProcess}" Command="{Binding TerminateCommand}" IsEnabled="{Binding IsRunning}" />
+        <Button Content="{x:Static l:Strings.CloseSession}" Command="{Binding CloseCommand}" />
+      </WrapPanel>
+      <TextBlock x:Name="Details" Classes="secondary" FontSize="12" Text="{Binding Status}" TextWrapping="NoWrap"
+                 TextTrimming="CharacterEllipsis" />
+    </StackPanel>
+
+    <Border Grid.Row="4" Classes="terminal">
+      <Panel>
+        <!-- One terminal control per session is added here by the code-behind. -->
+        <Panel x:Name="Host" />
+        <TextBlock Classes="secondary" Margin="24" Text="{x:Static l:Strings.NoSessions}" TextAlignment="Center"
+                   HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsEmpty}" />
+      </Panel>
+    </Border>
+  </Grid>
+</UserControl>

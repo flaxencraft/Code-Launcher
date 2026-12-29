@@ -1,0 +1,80 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:Flaxen.Core.ViewModels;assembly=Flaxen.Core"
+        xmlns:m="clr-namespace:Flaxen.Core.Models;assembly=Flaxen.Core"
+        xmlns:l="clr-namespace:Flaxen.Core.Localization;assembly=Flaxen.Core"
+        xmlns:v="clr-namespace:Flaxen.App.Views"
+        x:Class="Flaxen.App.Views.MainWindow" x:DataType="vm:MainViewModel"
+        Title="{x:Static l:Strings.AppName}" Icon="/Assets/app.ico"
+        Background="{DynamicResource AppBackgroundBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}"
+        MinWidth="480" MinHeight="360">
+  <Panel>
+  <Grid ColumnDefinitions="Auto,*" IsEnabled="{Binding !Dialog.IsOpen}">
+    <Border Classes="sidebar" Classes.compact="{Binding IsCompact}">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="4,6,0,12">
+          <Image Source="/Assets/app.ico" Width="40" Height="40" />
+          <TextBlock Classes="label" Text="{x:Static l:Strings.AppName}" FontWeight="SemiBold" VerticalAlignment="Center" />
+        </StackPanel>
+        <Border DockPanel.Dock="Top" Classes="divider" Margin="4,0,4,12" />
+        <ListBox Classes="nav" ItemsSource="{Binding Pages}" SelectedItem="{Binding Current}">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:PageViewModel">
+              <Grid ColumnDefinitions="Auto,Auto,*" Background="Transparent" ToolTip.Tip="{Binding Title}">
+                <Border Classes="indicator" VerticalAlignment="Center" />
+                <Panel Grid.Column="1" Width="42">
+                  <PathIcon Width="18" Height="18" Data="M12,3 L22,12 H19 V21 H14 V15 H10 V21 H5 V12 H2 Z"
+                            IsVisible="{Binding Key, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static m:PageKey.Home}}" />
+                  <PathIcon Width="18" Height="18" Data="M3,4 H21 V20 H3 Z M5,6 V18 H19 V6 Z M7,9 L8.4,7.6 L12.8,12 L8.4,16.4 L7,15 L10,12 Z M12,15 H17 V17 H12 Z"
+                            IsVisible="{Binding Key, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static m:PageKey.Terminal}}" />
+                  <PathIcon Width="18" Height="18" Data="M3,6 H13 V8 H3 Z M17,6 H21 V8 H17 Z M14,4 H16 V10 H14 Z M3,16 H7 V18 H3 Z M11,16 H21 V18 H11 Z M8,14 H10 V20 H8 Z"
+                            IsVisible="{Binding Key, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static m:PageKey.Settings}}" />
+                  <PathIcon Width="18" Height="18" Data="M3,5 H10 L12,7 H21 V19 H3 Z"
+                            IsVisible="{Binding Key, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static m:PageKey.Projects}}" />
+                </Panel>
+                <TextBlock Grid.Column="2" Classes="label" Text="{Binding Title}" VerticalAlignment="Center" />
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+    </Border>
+    <DockPanel Grid.Column="1">
+      <Border DockPanel.Dock="Bottom" Classes="banner error"
+              IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <TextBlock Classes="message" Text="{Binding Error}" />
+      </Border>
+      <Border DockPanel.Dock="Bottom" Classes="banner" Classes.error="{Binding Dialog.IsError}"
+              IsVisible="{Binding Dialog.Notice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+          <TextBlock Classes="message" Text="{Binding Dialog.Notice}" VerticalAlignment="Center" />
+          <Button Grid.Column="1" Content="{x:Static l:Strings.Dismiss}" Command="{Binding Dialog.DismissCommand}" />
+        </Grid>
+      </Border>
+      <!-- The last child fills the space. The terminal page is never unloaded, only hidden. -->
+      <Panel>
+        <ScrollViewer IsVisible="{Binding !IsTerminalPage}">
+          <ContentControl Classes="page" Classes.compact="{Binding IsCompact}" Classes.wide="{Binding Current.IsWide}" Content="{Binding PageContent}" />
+        </ScrollViewer>
+        <Panel IsVisible="{Binding IsTerminalPage}">
+          <v:TerminalPage x:Name="TerminalPage" DataContext="{Binding Terminal}" />
+        </Panel>
+      </Panel>
+    </DockPanel>
+  </Grid>
+  <Border Classes="scrim" IsVisible="{Binding Dialog.IsOpen}">
+    <Border Classes="card dialog">
+      <StackPanel Spacing="12">
+        <TextBlock Classes="section" Text="{Binding Dialog.Title}" />
+        <ScrollViewer MaxHeight="180">
+          <TextBlock Classes="secondary" Text="{Binding Dialog.Message}" />
+        </ScrollViewer>
+        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+          <Button Content="{x:Static l:Strings.Cancel}" Command="{Binding Dialog.CancelCommand}" IsCancel="True" />
+          <Button Classes="danger" Content="{Binding Dialog.ConfirmText}" Command="{Binding Dialog.AcceptCommand}" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+  </Border>
+  </Panel>
+</Window>

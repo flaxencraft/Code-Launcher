@@ -1,0 +1,127 @@
+<!-- Layout and typography. Spacing steps: 4, 8, 12, 16, 24, 32. -->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:t="using:Iciclecreek.Terminal">
+  <Style Selector="TextBlock.title">
+    <Setter Property="FontSize" Value="26" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+  <Style Selector="TextBlock.section">
+    <Setter Property="FontSize" Value="15" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+  <Style Selector="TextBlock.secondary">
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <!-- A page is a header followed by cards. -->
+  <Style Selector="StackPanel.page">
+    <Setter Property="Spacing" Value="16" />
+  </Style>
+  <Style Selector="StackPanel.header">
+    <Setter Property="Spacing" Value="4" />
+    <Setter Property="Margin" Value="0,0,0,8" />
+  </Style>
+  <Style Selector="ContentControl.page">
+    <Setter Property="Margin" Value="32" />
+    <Setter Property="MaxWidth" Value="760" />
+  </Style>
+  <Style Selector="ContentControl.page.compact">
+    <Setter Property="Margin" Value="20" />
+  </Style>
+
+  <Style Selector="Border.card">
+    <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="Padding" Value="20" />
+  </Style>
+  <Style Selector="Border.divider">
+    <Setter Property="Height" Value="1" />
+    <Setter Property="Background" Value="{DynamicResource BorderSubtleBrush}" />
+  </Style>
+  <Style Selector="Border.banner">
+    <Setter Property="Background" Value="{DynamicResource SecondaryBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
+    <Setter Property="BorderThickness" Value="0,1,0,0" />
+    <Setter Property="Padding" Value="24,10" />
+  </Style>
+  <Style Selector="Border.banner.error TextBlock.message">
+    <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+  </Style>
+  <Style Selector="Border.banner TextBlock.message">
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+  <Style Selector="TextBlock.error">
+    <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+  <Style Selector="ContentControl.page.wide">
+    <Setter Property="MaxWidth" Value="1400" />
+  </Style>
+
+  <Style Selector="Border.sidebar">
+    <Setter Property="Width" Value="220" />
+    <Setter Property="Padding" Value="10" />
+    <Setter Property="Background" Value="{DynamicResource SidebarBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,1,0" />
+  </Style>
+  <Style Selector="Border.sidebar.compact">
+    <Setter Property="Width" Value="64" />
+    <Setter Property="Padding" Value="8" />
+  </Style>
+  <Style Selector="Border.compact TextBlock.label">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <Style Selector="Border.project">
+    <Setter Property="Padding" Value="16" />
+  </Style>
+  <Style Selector="Border.project:pointerover">
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
+  </Style>
+  <Style Selector="Border.project:focus-within">
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+  </Style>
+  <Style Selector="Border.project.row">
+    <Setter Property="Padding" Value="12" />
+  </Style>
+  <Style Selector="Border.tile">
+    <Setter Property="Width" Value="40" />
+    <Setter Property="Height" Value="40" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+  </Style>
+  <Style Selector="Border.tile PathIcon">
+    <Setter Property="Width" Value="20" />
+    <Setter Property="Height" Value="20" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentSoftTextBrush}" />
+  </Style>
+  <Style Selector="Border.scrim">
+    <Setter Property="Background" Value="{DynamicResource ScrimBrush}" />
+    <Setter Property="Padding" Value="20" />
+  </Style>
+  <Style Selector="Border.dialog">
+    <Setter Property="MaxWidth" Value="420" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+  </Style>
+  <!-- Terminal -->
+  <Style Selector="Border.terminal">
+    <Setter Property="Background" Value="{DynamicResource TerminalBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="8" />
+    <Setter Property="ClipToBounds" Value="True" />
+  </Style>
+  <Style Selector="t|TerminalControl">
+    <Setter Property="Background" Value="{DynamicResource TerminalBackgroundBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TerminalForegroundBrush}" />
+    <Setter Property="CursorColor" Value="{DynamicResource TerminalCursorColor}" />
+  </Style>
+</Styles>

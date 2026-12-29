@@ -1,0 +1,55 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Flaxen.Core.ViewModels;assembly=Flaxen.Core"
+             xmlns:l="clr-namespace:Flaxen.Core.Localization;assembly=Flaxen.Core"
+             x:Class="Flaxen.App.Views.SettingsView" x:DataType="vm:SettingsViewModel">
+  <StackPanel Classes="page">
+    <StackPanel Classes="header">
+      <TextBlock Classes="title" Text="{Binding Title}" />
+      <TextBlock Classes="secondary" Text="{x:Static l:Strings.SettingsSubtitle}" />
+    </StackPanel>
+
+    <Border Classes="card">
+      <StackPanel Spacing="12">
+        <TextBlock Classes="section" Text="{x:Static l:Strings.Appearance}" />
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+          <StackPanel Spacing="4" VerticalAlignment="Center">
+            <TextBlock Text="{x:Static l:Strings.Theme}" />
+            <TextBlock Classes="secondary" FontSize="12" Text="{x:Static l:Strings.ThemeHint}" />
+          </StackPanel>
+          <ComboBox Grid.Column="1" Width="160" VerticalAlignment="Center"
+                    ItemsSource="{Binding Themes}" SelectedItem="{Binding Theme}" />
+        </Grid>
+        <Border Classes="divider" />
+        <TextBlock Classes="section" Text="{x:Static l:Strings.Startup}" />
+        <CheckBox IsChecked="{Binding ReopenLastPage}" Content="{x:Static l:Strings.ReopenLastPage}" />
+      </StackPanel>
+    </Border>
+
+    <StackPanel Orientation="Horizontal" Spacing="12">
+      <Button Classes="accent" Content="{x:Static l:Strings.Save}" Command="{Binding SaveCommand}" />
+      <TextBlock Classes="secondary" Text="{Binding Status}" VerticalAlignment="Center" />
+    </StackPanel>
+
+    <Border Classes="card" IsVisible="{Binding VsCode, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <StackPanel Spacing="8">
+        <TextBlock Classes="section" Text="{x:Static l:Strings.VsCode}" />
+        <TextBlock Text="{Binding VsCode.Status}" TextWrapping="Wrap" />
+        <TextBlock Classes="secondary" FontSize="12" Text="{x:Static l:Strings.VsCodeHint}" />
+        <WrapPanel ItemSpacing="8" LineSpacing="8">
+          <Button Content="{x:Static l:Strings.ChooseCode}" Command="{Binding VsCode.BrowseCommand}" />
+          <Button Content="{x:Static l:Strings.AutoDetect}" Command="{Binding VsCode.AutoCommand}" />
+        </WrapPanel>
+      </StackPanel>
+    </Border>
+
+    <Border Classes="card">
+      <StackPanel Spacing="8">
+        <TextBlock Classes="section" Text="{x:Static l:Strings.Files}" />
+        <TextBlock Classes="secondary" Text="{x:Static l:Strings.SettingsFile}" />
+        <TextBox IsReadOnly="True" TextWrapping="Wrap" Text="{Binding SettingsPath, Mode=OneWay}" />
+        <TextBlock Classes="secondary" Text="{x:Static l:Strings.LogFolder}" />
+        <TextBox IsReadOnly="True" TextWrapping="Wrap" Text="{Binding LogPath, Mode=OneWay}" />
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>

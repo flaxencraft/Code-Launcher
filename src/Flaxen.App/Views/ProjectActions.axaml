@@ -1,0 +1,20 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Flaxen.Core.ViewModels;assembly=Flaxen.Core"
+             xmlns:l="clr-namespace:Flaxen.Core.Localization;assembly=Flaxen.Core"
+             x:Class="Flaxen.App.Views.ProjectActions" x:DataType="vm:ProjectItemViewModel">
+  <StackPanel Orientation="Horizontal" Spacing="8">
+    <Button Content="{x:Static l:Strings.OpenInCode}" Command="{Binding OpenCodeCommand}" />
+    <Button Classes="icon" Content="..." ToolTip.Tip="{x:Static l:Strings.MoreActions}">
+      <Button.Flyout>
+        <MenuFlyout>
+          <MenuItem Header="{x:Static l:Strings.OpenTerminal}" Command="{Binding OpenTerminalCommand}" />
+          <MenuItem Header="{x:Static l:Strings.OpenFolder}" Command="{Binding OpenFolderCommand}" />
+          <MenuItem Header="{x:Static l:Strings.Reveal}" Command="{Binding RevealCommand}" />
+          <MenuItem Header="{x:Static l:Strings.RemoveFromLauncher}" Command="{Binding RemoveCommand}" />
+          <Separator />
+          <MenuItem Header="{x:Static l:Strings.DeleteFolder}" Command="{Binding DeleteCommand}" />
+        </MenuFlyout>
+      </Button.Flyout>
+    </Button>
+  </StackPanel>
+</UserControl>

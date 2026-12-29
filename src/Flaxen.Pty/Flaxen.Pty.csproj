@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><AllowUnsafeBlocks>true</AllowUnsafeBlocks></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Flaxen.Core/Flaxen.Core.csproj" />
+    <PackageReference Include="Porta.Pty" Version="2.2.7" />
+  </ItemGroup>
+</Project>

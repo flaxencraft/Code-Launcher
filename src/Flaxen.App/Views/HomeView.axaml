@@ -1,0 +1,17 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Flaxen.Core.ViewModels;assembly=Flaxen.Core"
+             xmlns:l="clr-namespace:Flaxen.Core.Localization;assembly=Flaxen.Core"
+             x:Class="Flaxen.App.Views.HomeView" x:DataType="vm:HomeViewModel">
+  <StackPanel Classes="page">
+    <StackPanel Classes="header">
+      <TextBlock Classes="title" Text="{Binding Title}" />
+      <TextBlock Classes="secondary" Text="{x:Static l:Strings.HomeSubtitle}" />
+    </StackPanel>
+    <Border Classes="card">
+      <StackPanel Spacing="4">
+        <TextBlock Classes="section" Text="{x:Static l:Strings.Projects}" />
+        <TextBlock Classes="secondary" Text="{x:Static l:Strings.HomeIntro}" />
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>
